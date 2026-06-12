@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #09090b;
+      --surface: #111115;
+      --surface-2: #18181c;
+      --border: rgba(255,255,255,0.06);
+      --border-2: rgba(255,255,255,0.11);
+      --text: #f0f0f2;
+      --text-muted: #6b6b7a;
+      --text-dim: #3a3a46;
+      --green: #22c55e;
+      --red: #ef4444;
+      --accent: #a78bfa;
+      --mono: 'DM Mono', monospace;
+      --sans: 'Inter', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .page { max-width: 1000px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+    /* Header */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 12px; }
+
+    .logo {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: rgba(167,139,250,0.12);
+      border: 1px solid rgba(167,139,250,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+
+    .header h1 { font-size: 15px; font-weight: 600; color: var(--text); }
+    .header-sub { font-size: 11px; color: var(--text-muted); font-family: var(--mono); margin-top: 1px; }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    .status {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-family: var(--mono); color: var(--text-muted);
+    }
+
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }
+    .dot.loading { background: #f59e0b; animation: none; }
+    .dot.error { background: var(--red); animation: none; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+    .btn {
+      background: var(--surface-2); border: 1px solid var(--border-2);
+      color: var(--text-muted); padding: 5px 13px;
+      border-radius: 6px; font-size: 11px; font-family: var(--mono);
+      cursor: pointer; transition: all .15s;
+    }
+    .btn:hover { color: var(--text); border-color: var(--accent); }
+
+    /* Global stats bar */
+    .global-bar {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin-bottom: 1.25rem;
+    }
+
+    .gstat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 7px; padding: 10px 14px; flex: 1; min-width: 130px;
+    }
+
+    .gstat-label { font-size: 10px; font-family: var(--mono); color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+    .gstat-value { font-size: 16px; font-weight: 600; font-family: var(--mono); color: var(--text); }
+
+    /* Coin table */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 1.25rem; }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px 0;
+      margin-bottom: 0;
+    }
+
+    .card-title { font-size: 11px; font-family: var(--mono); color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    .search-input {
+      background: var(--surface-2); border: 1px solid var(--border-2);
+      color: var(--text); padding: 5px 10px;
+      border-radius: 6px; font-size: 12px; font-family: var(--mono);
+      width: 160px; outline: none;
+    }
+    .search-input::placeholder { color: var(--text-dim); }
+    .search-input:focus { border-color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+
+    thead th {
+      font-size: 10px; font-family: var(--mono); color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .05em;
+      padding: 8px 18px; text-align: right; font-weight: 400;
+      border-bottom: 1px solid var(--border);
+    }
+    thead th:first-child { text-align: left; }
+
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-2); }
+
+    td { padding: 11px 18px; vertical-align: middle; text-align: right; }
+    td:first-child { text-align: left; }
+
+    .coin-cell { display: flex; align-items: center; gap: 10px; }
+    .coin-rank { font-size: 11px; font-family: var(--mono); color: var(--text-dim); width: 18px; }
+    .coin-icon { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+    .coin-name { font-size: 13px; font-weight: 500; color: var(--text); }
+    .coin-symbol { font-size: 11px; font-family: var(--mono); color: var(--text-muted); }
+
+    .price { font-size: 13px; font-family: var(--mono); font-weight: 500; color: var(--text); }
+    .change { font-size: 12px; font-family: var(--mono); font-weight: 500; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .mcap { font-size: 12px; font-family: var(--mono); color: var(--text-muted); }
+
+    .sparkline { display: flex; align-items: flex-end; justify-content: flex-end; gap: 2px; height: 32px; }
+    .spark-bar { width: 3px; border-radius: 1px 1px 0 0; min-height: 2px; }
+
+    /* Trending */
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+    @media (max-width: 600px) { .row2 { grid-template-columns: 1fr; } }
+
+    .trend-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+    }
+    .trend-item:last-child { border-bottom: none; }
+    .trend-left { display: flex; align-items: center; gap: 8px; }
+    .trend-icon { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+    .trend-name { font-size: 13px; color: var(--text); }
+    .trend-sym { font-size: 11px; font-family: var(--mono); color: var(--text-muted); }
+    .trend-rank { font-size: 11px; font-family: var(--mono); color: var(--accent); }
+
+    .fear-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 8px; padding: 1rem 0; }
+    .fear-num { font-size: 52px; font-weight: 600; font-family: var(--mono); line-height: 1; }
+    .fear-label { font-size: 13px; font-weight: 500; }
+    .fear-sub { font-size: 11px; font-family: var(--mono); color: var(--text-muted); }
+
+    .gauge { width: 100%; max-width: 220px; }
+
+    footer {
+      font-size: 10px; font-family: var(--mono); color: var(--text-dim);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px;
+      padding-top: 1.25rem; border-top: 1px solid var(--border);
+    }
+
+    .skeleton { background: var(--surface-2); border-radius: 4px; animation: shimmer 1.4s infinite; }
+    @keyframes shimmer { 0%,100%{opacity:.4} 50%{opacity:.8} }
+    .empty { font-size: 12px; font-family: var(--mono); color: var(--text-dim); padding: 12px 18px; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">₿</div>
+      <div>
+        <h1>Crypto Dashboard - Clark Danielle Martinez</h1>
+        <div class="header-sub">Powered by CoinGecko API</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status">
+        <span class="dot loading" id="dot"></span>
+        <span id="status-txt">Loading</span>
+      </div>
+      <button class="btn" onclick="loadAll()">↺ Refresh</button>
+    </div>
+  </header>
+
+  <!-- Global market stats -->
+  <div class="global-bar" id="global-bar">
+    <div class="gstat"><div class="gstat-label">Market Cap</div><div class="gstat-value" id="g-mcap">—</div></div>
+    <div class="gstat"><div class="gstat-label">24h Volume</div><div class="gstat-value" id="g-vol">—</div></div>
+    <div class="gstat"><div class="gstat-label">BTC Dominance</div><div class="gstat-value" id="g-btc">—</div></div>
+    <div class="gstat"><div class="gstat-label">Active Coins</div><div class="gstat-value" id="g-coins">—</div></div>
+    <div class="gstat"><div class="gstat-label">Markets</div><div class="gstat-value" id="g-markets">—</div></div>
+  </div>
+
+  <!-- Coin table -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Top 20 coins</div>
+      <input class="search-input" type="text" placeholder="Filter coins…" id="search" oninput="filterTable()" />
+    </div>
+    <div id="table-wrap"><div class="empty">Loading coins…</div></div>
+  </div>
+
+  <div class="row2">
+    <!-- Trending -->
+    <div class="card" style="padding: 14px 18px;">
+      <div class="card-title" style="margin-bottom:12px;">🔥 Trending searches</div>
+      <div id="trending-list"><div class="empty">Loading…</div></div>
+    </div>
+
+    <!-- Fear & Greed -->
+    <div class="card" style="padding: 14px 18px;">
+      <div class="card-title" style="margin-bottom:12px;">Fear &amp; Greed Index</div>
+      <div id="fear-section"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Data: CoinGecko Public API — free tier, no key required</span>
+    <span id="updated">—</span>
+  </footer>
+</div>
+
+<script>
+  let coinsData = [];
+
+  function fmt(n) {
+    if (n >= 1e12) return '$' + (n / 1e12).toFixed(2) + 'T';
+    if (n >= 1e9)  return '$' + (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6)  return '$' + (n / 1e6).toFixed(2) + 'M';
+    return '$' + n.toLocaleString();
+  }
+
+  function fmtPrice(p) {
+    if (p >= 1000) return '$' + p.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    if (p >= 1)    return '$' + p.toFixed(2);
+    if (p >= 0.01) return '$' + p.toFixed(4);
+    return '$' + p.toFixed(6);
+  }
+
+  function setStatus(s) {
+    document.getElementById('dot').className = 'dot ' + s;
+    document.getElementById('status-txt').textContent = s === 'loading' ? 'Loading' : s === 'error' ? 'Error' : 'Live';
+  }
+
+  function sparkline(prices, isPositive) {
+    if (!prices || !prices.length) return '';
+    const min = Math.min(...prices), max = Math.max(...prices);
+    const range = max - min || 1;
+    const color = isPositive ? '#22c55e' : '#ef4444';
+    return prices.map(v => {
+      const h = Math.max(2, Math.round(((v - min) / range) * 28));
+      return `<div class="spark-bar" style="height:${h}px;background:${color};opacity:0.7;"></div>`;
+    }).join('');
+  }
+
+  async function loadGlobal() {
+    const r = await fetch('https://api.coingecko.com/api/v3/global');
+    const { data } = await r.json();
+    document.getElementById('g-mcap').textContent = fmt(data.total_market_cap.usd);
+    document.getElementById('g-vol').textContent = fmt(data.total_volume.usd);
+    document.getElementById('g-btc').textContent = data.market_cap_percentage.btc.toFixed(1) + '%';
+    document.getElementById('g-coins').textContent = data.active_cryptocurrencies.toLocaleString();
+    document.getElementById('g-markets').textContent = data.markets.toLocaleString();
+  }
+
+  async function loadCoins() {
+    const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1&sparkline=true&price_change_percentage=1h,24h,7d');
+    coinsData = await r.json();
+    renderTable(coinsData);
+  }
+
+  function renderTable(coins) {
+    const wrap = document.getElementById('table-wrap');
+    if (!coins.length) { wrap.innerHTML = '<div class="empty">No results.</div>'; return; }
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>#  Coin</th>
+            <th>Price</th>
+            <th>1h %</th>
+            <th>24h %</th>
+            <th>7d %</th>
+            <th>Market Cap</th>
+            <th>7d Chart</th>
+          </tr>
+        </thead>
+        <tbody id="coin-tbody">
+          ${coins.map(c => {
+            const h1  = c.price_change_percentage_1h_in_currency;
+            const h24 = c.price_change_percentage_24h;
+            const d7  = c.price_change_percentage_7d_in_currency;
+            const spark7 = c.sparkline_in_7d?.price?.filter((_, i, a) => i % Math.ceil(a.length / 20) === 0) || [];
+            return `
+              <tr>
+                <td>
+                  <div class="coin-cell">
+                    <span class="coin-rank">${c.market_cap_rank}</span>
+                    <img class="coin-icon" src="${c.image}" alt="${c.name}" loading="lazy" />
+                    <div>
+                      <div class="coin-name">${c.name}</div>
+                      <div class="coin-symbol">${c.symbol.toUpperCase()}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="price">${fmtPrice(c.current_price)}</span></td>
+                <td><span class="change ${h1 >= 0 ? 'pos' : 'neg'}">${h1 != null ? (h1 >= 0 ? '+' : '') + h1.toFixed(2) + '%' : '—'}</span></td>
+                <td><span class="change ${h24 >= 0 ? 'pos' : 'neg'}">${h24 != null ? (h24 >= 0 ? '+' : '') + h24.toFixed(2) + '%' : '—'}</span></td>
+                <td><span class="change ${d7 >= 0 ? 'pos' : 'neg'}">${d7 != null ? (d7 >= 0 ? '+' : '') + d7.toFixed(2) + '%' : '—'}</span></td>
+                <td><span class="mcap">${fmt(c.market_cap)}</span></td>
+                <td><div class="sparkline">${sparkline(spark7, d7 >= 0)}</div></td>
+              </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function filterTable() {
+    const q = document.getElementById('search').value.toLowerCase();
+    const filtered = coinsData.filter(c => c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q));
+    renderTable(filtered);
+  }
+
+  async function loadTrending() {
+    const r = await fetch('https://api.coingecko.com/api/v3/search/trending');
+    const { coins } = await r.json();
+    const list = document.getElementById('trending-list');
+    list.innerHTML = coins.slice(0, 7).map((c, i) => `
+      <div class="trend-item">
+        <div class="trend-left">
+          <img class="trend-icon" src="${c.item.small}" alt="${c.item.name}" loading="lazy" />
+          <div>
+            <div class="trend-name">${c.item.name}</div>
+            <div class="trend-sym">${c.item.symbol}</div>
+          </div>
+        </div>
+        <span class="trend-rank">#${i + 1}</span>
+      </div>`).join('');
+  }
+
+  async function loadFearGreed() {
+    const r = await fetch('https://api.alternative.me/fng/');
+    const { data } = await r.json();
+    const val = parseInt(data[0].value);
+    const label = data[0].value_classification;
+    const color = val >= 75 ? '#22c55e' : val >= 55 ? '#86efac' : val >= 45 ? '#f59e0b' : val >= 25 ? '#f97316' : '#ef4444';
+
+    const sec = document.getElementById('fear-section');
+    const pct = val / 100;
+    const cx = 80, cy = 70, r2 = 55;
+    const circumference = Math.PI * r2;
+    const dash = pct * circumference;
+
+    sec.innerHTML = `
+      <div class="fear-wrap">
+        <svg class="gauge" viewBox="0 0 160 80" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 15,70 A 65,65 0 0,1 145,70" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 15,70 A 65,65 0 0,1 145,70" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="${dash * 1.18} ${circumference * 1.18}" />
+          <text x="80" y="58" text-anchor="middle" font-size="26" font-weight="600" font-family="DM Mono,monospace" fill="${color}">${val}</text>
+          <text x="80" y="74" text-anchor="middle" font-size="10" font-family="DM Mono,monospace" fill="rgba(255,255,255,0.4)">out of 100</text>
+        </svg>
+        <div class="fear-label" style="color:${color}">${label}</div>
+        <div class="fear-sub">Yesterday: ${data[1]?.value ?? '—'} · Last week: ${data[7]?.value ?? '—'}</div>
+      </div>`;
+  }
+
+  async function loadAll() {
+    setStatus('loading');
+    try {
+      await Promise.all([loadGlobal(), loadCoins(), loadTrending(), loadFearGreed()]);
+      setStatus('live');
+      document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    } catch(e) {
+      console.error(e);
+      setStatus('error');
+    }
+  }
+
+  loadAll();
+  setInterval(loadAll, 60 * 1000);
+</script>
+</body>
+</html>
